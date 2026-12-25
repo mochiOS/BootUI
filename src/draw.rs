@@ -165,9 +165,12 @@ mod tests {
         let mut surface = Surface::new(&mut pixels, 8, 8, 8, PixelFormat::Rgb).unwrap();
         surface.fill_rounded_rect(Rect::new(0, 0, 8, 8), 4, Color::WHITE);
 
-        assert_eq!(surface.color_at(0, 0), Some(Color::BLACK));
+        // At radius 4 the superellipse intersects even the outermost pixel.
+        let corner = surface.color_at(0, 0).unwrap().red;
+        assert_eq!(corner, 48);
+        assert_eq!(surface.color_at(0, 0), surface.color_at(7, 7));
         let edge = surface.color_at(1, 0).unwrap().red;
-        assert!(edge > 0 && edge < 255);
+        assert!(edge > corner && edge < 255);
         assert_eq!(surface.color_at(3, 3), Some(Color::WHITE));
     }
 
