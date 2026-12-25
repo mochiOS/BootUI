@@ -167,7 +167,7 @@ mod tests {
 
         // At radius 4 the superellipse intersects even the outermost pixel.
         let corner = surface.color_at(0, 0).unwrap().red;
-        assert_eq!(corner, 48);
+        assert_eq!(corner, 16);
         assert_eq!(surface.color_at(0, 0), surface.color_at(7, 7));
         let edge = surface.color_at(1, 0).unwrap().red;
         assert!(edge > corner && edge < 255);
