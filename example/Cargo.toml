@@ -1,0 +1,15 @@
+[package]
+name = "bootui-preview"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "bootui-preview"
+path = "main.rs"
+
+[dependencies]
+bootui = { path = ".." }
+png = "0.17.16"
+winit = { version = "0.30", default-features = false, features = ["x11", "rwh_06"] }
+softbuffer = { version = "0.4", default-features = false, features = ["x11", "x11-dlopen"] }

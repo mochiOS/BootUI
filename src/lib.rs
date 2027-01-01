@@ -24,3 +24,6 @@ pub use image::{Image, ImageError};
 pub use loading::LoadingScreen;
 pub use spinner::{ArcSpinnerStyle, SpinnerStyle};
 pub use surface::{PixelFormat, Surface, SurfaceError};
+
+mod diagnostic;
+pub use diagnostic::Diagnostic;
