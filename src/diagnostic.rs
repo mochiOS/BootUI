@@ -4,18 +4,18 @@ use crate::{Color, Rect, Surface};
 // these glyphs. Neither a font parser nor an allocator is needed after exit.
 include!("font/index.rs");
 
-const DIM: Color = Color::rgb(167, 173, 183);
-const WHITE: Color = Color::rgb(246, 247, 249);
-const ALERT: Color = Color::rgb(255, 151, 137);
-
 fn glyph(c: char) -> &'static [u8] {
     let i = CHARS.binary_search(&c).unwrap_or('?' as usize - 32);
     &DATA[OFFSETS[i] as usize..OFFSETS[i + 1] as usize]
 }
 
-fn line(s: &mut Surface<'_>, x: i32, y: i32, text: &str, color: Color, limit: i32) {
+fn text_width(text: &str) -> i32 {
+    text.chars().map(|c| i32::from(glyph(c)[0])).sum()
+}
+
+fn line(s: &mut Surface<'_>, x: i32, y: i32, text: &str, limit: i32) {
     let text = text.get(..text.len().min(128)).unwrap_or("?");
-    let width = text.chars().map(|c| i32::from(glyph(c)[0])).sum::<i32>();
+    let width = text_width(text);
     let scale = limit.min(width).max(1);
     let units = width.max(1);
     let mut pen = 0;
@@ -29,7 +29,7 @@ fn line(s: &mut Surface<'_>, x: i32, y: i32, text: &str, color: Color, limit: i3
                 let offset = (row * units / scale) as usize * stride
                     + ((col - left) * units / scale) as usize;
                 if let Some(&a) = mask[2..].get(offset).filter(|&&a| a != 0) {
-                    s.blend_pixel(x + col, y + row, color, a);
+                    s.blend_pixel(x + col, y + row, Color::BLACK, a);
                 }
             }
         }
@@ -37,23 +37,39 @@ fn line(s: &mut Surface<'_>, x: i32, y: i32, text: &str, color: Color, limit: i3
     }
 }
 
-/// A compact six-line diagnostic for the firmware framebuffer.
+/// Shared geometry for the initial screen and subsequent firmware diagnostics.
 pub struct Diagnostic;
 
 impl Diagnostic {
+    fn card(s: &Surface<'_>) -> Rect {
+        let width = s.width().saturating_sub(32).min(568);
+        let height = s.height().saturating_sub(24).min(316);
+        Rect::new(
+            ((s.width() - width) / 2) as i32,
+            ((s.height() - height) / 2) as i32,
+            width,
+            height,
+        )
+    }
+
     fn bounds(s: &Surface<'_>) -> (i32, i32, i32) {
-        let w = i32::try_from(s.width()).unwrap_or(i32::MAX);
-        let h = i32::try_from(s.height()).unwrap_or(i32::MAX);
-        let width = (w - 40).clamp(1, 546);
-        ((w - width) / 2, ((h - 300) / 2).max(0), width)
+        let card = Self::card(s);
+        let inset = (card.size.width / 16).min(32) as i32;
+        (
+            card.origin.x + inset,
+            card.origin.y + 24,
+            (card.size.width as i32 - 2 * inset).max(1),
+        )
     }
 
     pub fn paint(s: &mut Surface<'_>, component: &str, status: &str) {
         let (x, y, w) = Self::bounds(s);
         s.clear(Color::BLACK);
+        s.fill_rounded_rect(Self::card(s), 12, Color::WHITE);
         let split = (w / 3).min(120);
-        line(s, x, y, component, ALERT, split);
-        line(s, x + split, y, status, DIM, w - split);
+        line(s, x, y, component, split);
+        let right = text_width(status).min(w - split);
+        line(s, x + w - right, y, status, right);
         // Pre-rendered heading keeps the separate semibold face out of firmware.
         let heading = include_bytes!("font/heading.bin");
         let stride = heading.len() / 40;
@@ -61,14 +77,14 @@ impl Diagnostic {
             for (row, pixels) in heading.chunks_exact(stride).enumerate() {
                 for (column, &a) in pixels.iter().enumerate() {
                     if a != 0 {
-                        s.blend_pixel(x + column as i32, y + 34 + row as i32, WHITE, a);
+                        s.blend_pixel(x + column as i32, y + 34 + row as i32, Color::BLACK, a);
                     }
                 }
             }
         } else {
-            line(s, x, y + 44, "mochiOS を起動できませんでした", WHITE, w);
+            line(s, x, y + 44, "mochiOS を起動できませんでした", w);
         }
-        s.fill_rect(Rect::new(x, y + 89, w as u32, 1), Color::rgb(60, 62, 67));
+        s.fill_rect(Rect::new(x, y + 86, w as u32, 1), Color::BLACK);
     }
 
     pub fn detail(s: &mut Surface<'_>, row: usize, label: &str, value: &str) {
@@ -76,14 +92,14 @@ impl Diagnostic {
             return;
         }
         let (x, y, w) = Self::bounds(s);
-        let top = y + 110 + 36 * row as i32;
+        let top = y + 103 + 34 * row as i32;
         let indent = if label.is_empty() {
             0
         } else {
-            (w / 4).min(108)
+            (w / 4).min(100)
         };
-        line(s, x, top, label, DIM, indent);
-        line(s, x + indent, top, value, WHITE, w - indent);
+        line(s, x, top, label, indent);
+        line(s, x + indent, top, value, w - indent);
     }
 
     pub fn failure(s: &mut Surface<'_>, status: &str, stage: &str, reason: &str, hint: &str) {
@@ -95,9 +111,8 @@ impl Diagnostic {
         line(
             s,
             x,
-            y + 254,
+            y + 237,
             "解決しない場合は、この画面を撮影してお知らせください。",
-            DIM,
             w,
         );
     }
