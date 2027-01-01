@@ -67,7 +67,7 @@ impl Diagnostic {
         }
     }
 
-    fn center(s: &mut Surface<'_>, top: i32, text: &str) {
+    pub(crate) fn center(s: &mut Surface<'_>, top: i32, text: &str) {
         let (x, _, w) = Self::bounds(s);
         line(s, x + (w - text_width(text).min(w)) / 2, top, text, w);
     }

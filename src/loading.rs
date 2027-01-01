@@ -45,6 +45,13 @@ impl<'pixels> LoadingScreen<'pixels> {
         )
     }
 
+    /// A single stationary line outside the animated damage rectangle.
+    pub fn caption(surface: &mut Surface<'_>, text: &str) {
+        let bounds = Self::spinner_bounds(surface);
+        let top = bounds.origin.y + bounds.size.height as i32 + 16;
+        crate::Diagnostic::center(surface, top, text);
+    }
+
     pub fn clear_spinner(surface: &mut Surface<'_>) {
         surface.fill_rect(Self::spinner_bounds(surface), Color::BLACK);
     }
