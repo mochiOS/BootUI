@@ -52,6 +52,12 @@ impl<'pixels> LoadingScreen<'pixels> {
         crate::Diagnostic::center(surface, top, text);
     }
 
+    pub fn status(surface: &mut Surface<'_>, text: &str) {
+        let top = Self::spinner_bounds(surface).origin.y + 72;
+        surface.fill_rect(Rect::new(0, top, surface.width(), 32), Color::BLACK);
+        crate::Diagnostic::center(surface, top, text);
+    }
+
     pub fn clear_spinner(surface: &mut Surface<'_>) {
         surface.fill_rect(Self::spinner_bounds(surface), Color::BLACK);
     }
