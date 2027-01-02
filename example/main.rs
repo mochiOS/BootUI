@@ -71,10 +71,11 @@ impl ApplicationHandler for Preview {
                     Diagnostic::failure(
                         &mut canvas,
                         "Error 10",
-                        "No unique signed USB controller",
-                        "DeviceQuarantineFailed",
-                        "外付け機器を減らし、別の USB 端子で試してください。",
+                        "詳細   PCI 00:14.0   /   Resource probe",
+                        "BAR 0: invalid size",
+                        "機器の設定を確認できませんでした。",
                     );
+                    Diagnostic::detail(&mut canvas, 1, "", "この画面を撮影してください。");
                 } else {
                     let (lw, lh) = self.size;
                     let logo = Image::new(&self.logo, lw, lh, lw as usize * 4).unwrap();

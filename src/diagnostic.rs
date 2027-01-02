@@ -74,7 +74,7 @@ impl Diagnostic {
 
     fn status(s: &mut Surface<'_>, component: &str, status: &str) {
         let (x, y, w) = Self::bounds(s);
-        let gap = if status.is_empty() { 0 } else { 14 };
+        let gap = if component.is_empty() || status.is_empty() { 0 } else { 14 };
         let left = text_width(component).min(w / 2);
         let right = text_width(status).min((w - left - gap).max(0));
         let start = x + (w - left - right - gap) / 2;
@@ -103,9 +103,9 @@ impl Diagnostic {
     }
 
     pub fn failure(s: &mut Surface<'_>, status: &str, stage: &str, reason: &str, hint: &str) {
-        Self::paint(s, "mBoot", status);
+        Self::paint(s, "", status);
         Self::detail(s, 0, "", hint);
-        Self::detail(s, 3, "", stage);
-        Self::detail(s, 4, "", reason);
+        Self::detail(s, 2, "", stage);
+        Self::detail(s, 3, "", reason);
     }
 }
